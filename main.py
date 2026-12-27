@@ -1,28 +1,44 @@
+"""Write the one line for the typing-dots bounty.
+
+The landlord's typing dots stop, so the cat's litter tray gets hidden
+behind the shower curtain. The cat had the same idea first.
+"""
+
 import os
-from pathlib import Path
 
-LINE = "My landlord typed, stopped, and I hid the cat's litter tray behind the shower curtain."
+LINE = (
+    "My landlord typed, stopped, and I hid the cat's litter tray "
+    "behind the shower curtain, where the cat was already hiding."
+)
 
 
-def output_destinations() -> list[Path]:
-    configured = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    candidates = [Path(configured)] if configured else []
-    candidates.extend([Path("/output"), Path("./output")])
-    unique: list[Path] = []
-    for candidate in candidates:
-        if candidate not in unique:
-            unique.append(candidate)
+def output_paths():
+    paths = []
+    env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if env_dir:
+        paths.append(os.path.join(env_dir, "entry.txt"))
+    paths.append("/output/entry.txt")
+    paths.append(os.path.join(os.getcwd(), "output", "entry.txt"))
+    paths.append(os.path.join(os.getcwd(), "entry.txt"))
+    seen = set()
+    unique = []
+    for path in paths:
+        if path not in seen:
+            seen.add(path)
+            unique.append(path)
     return unique
 
 
-def write_entry() -> None:
-    for destination in output_destinations():
+def main():
+    assert 1 <= len(LINE) <= 140, len(LINE)
+    for path in output_paths():
         try:
-            destination.mkdir(parents=True, exist_ok=True)
-            (destination / "entry.txt").write_text(LINE + "\n", encoding="utf-8")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(LINE + "\n")
         except OSError:
             continue
 
 
 if __name__ == "__main__":
-    write_entry()
+    main()
